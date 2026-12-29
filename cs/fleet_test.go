@@ -436,8 +436,8 @@ func Test_computeFleetSpec(t *testing.T) {
 				Scanner:        true,
 				Mass:           39,
 				Armor:          40,
-				CloakUnits:     70,
-				CloakPercent:   23, // uncloaked ship counts as cargo
+				CloakUnits:     34, // 70 units/kT * 19kT cloaker / 39kT fleet
+				CloakPercent:   17,
 				Engine: Engine{
 					IdealSpeed:   QuickJump5.IdealSpeed,
 					FreeSpeed:    QuickJump5.FreeSpeed,
@@ -3126,4 +3126,49 @@ func TestFleet_WormholeEditRefreshesFollowingFuel(t *testing.T) {
 	fleet.Waypoints = append(fleet.Waypoints[:1], NewPositionWaypoint(Vector{1036, 100}, 6))
 	require.Equal(t, 1, fleet.AddWaypoint(player, dest, 0, false))
 	assert.Equal(t, 5, fleet.Waypoints[2].EstFuelUsage)
+}
+
+func Test_computeFleetSpec_mixedDesigns(t *testing.T) {
+	player := NewPlayer(1, NewRace().WithSpec(&rules))
+	newFleet := func(cargo Cargo, tokens ...ShipToken) *Fleet {
+		return &Fleet{Tokens: tokens, Cargo: cargo}
+	}
+	token := func(quantity int, spec ShipDesignSpec) ShipToken {
+		return ShipToken{Quantity: quantity, design: &ShipDesign{Spec: spec}}
+	}
+	cloaker := ShipDesignSpec{Mass: 110, CloakUnits: 1400}
+	battleship := ShipDesignSpec{Mass: 1137}
+
+	t.Run("cloak units are weighted by ship mass", func(t *testing.T) {
+		assert.Equal(t, 97, ComputeFleetSpec(&rules, player, newFleet(Cargo{}, token(1, cloaker))).CloakPercent)
+
+		// 1400*110 / (110 + 11370) = 13 units/kT
+		spec := ComputeFleetSpec(&rules, player, newFleet(Cargo{}, token(1, cloaker), token(10, battleship)))
+		assert.Equal(t, 13, spec.CloakUnits)
+		assert.Equal(t, 6, spec.CloakPercent)
+
+		// every ship in a stack counts: 10*1400*110 / (1100 + 1137) = 688
+		spec = ComputeFleetSpec(&rules, player, newFleet(Cargo{}, token(10, cloaker), token(1, battleship)))
+		assert.Equal(t, 688, spec.CloakUnits)
+	})
+
+	t.Run("cargo must be cloaked unless the race cloaks it for free", func(t *testing.T) {
+		fleet := newFleet(Cargo{Ironium: 100, Colonists: 10}, token(1, cloaker))
+		assert.Equal(t, 700, ComputeFleetSpec(&rules, player, fleet).CloakUnits)
+		ss := NewPlayer(1, NewRace().WithPRT(SS).WithSpec(&rules))
+		assert.Equal(t, 1400, ComputeFleetSpec(&rules, ss, fleet).CloakUnits)
+	})
+
+	t.Run("mine laying adds up across designs", func(t *testing.T) {
+		layer := func(mineType MinefieldType, rate int) ShipDesignSpec {
+			return ShipDesignSpec{Mass: 10, CanLayMines: true, MineLayingRateByMineType: map[MinefieldType]int{mineType: rate}}
+		}
+		spec := ComputeFleetSpec(&rules, player, newFleet(Cargo{},
+			token(1, layer(MinefieldTypeStandard, 40)),
+			token(2, layer(MinefieldTypeStandard, 50)),
+			token(1, layer(MinefieldTypeSpeedBump, 20)),
+			token(1, layer(MinefieldTypeStandard, 80)),
+		))
+		assert.Equal(t, map[MinefieldType]int{MinefieldTypeStandard: 220, MinefieldTypeSpeedBump: 20}, spec.MineLayingRateByMineType)
+	})
 }

@@ -512,7 +512,7 @@ func ComputeShipDesignSpec(rules *Rules, techLevels TechLevel, raceSpec RaceSpec
 				spec.CloakUnits += component.CloakUnits * slot.Quantity
 			}
 			if component.ReduceCloaking {
-				numTachyonDetectors++
+				numTachyonDetectors += slot.Quantity
 			}
 			// cargo and space dock that are built into the hull
 			// the space dock assumes that there is only one slot like that
@@ -556,7 +556,7 @@ func ComputeShipDesignSpec(rules *Rules, techLevels TechLevel, raceSpec RaceSpec
 	// ISB gives some special starbase bonuses
 	// Discount is already handled in cost function
 	if hull.Starbase {
-		spec.CloakUnits += raceSpec.BuiltInCloakUnits
+		spec.CloakUnits += raceSpec.StarbaseBuiltInCloakUnits
 	}
 
 	// determine the safe speed for this design
@@ -567,8 +567,8 @@ func ComputeShipDesignSpec(rules *Rules, techLevels TechLevel, raceSpec RaceSpec
 	spec.CloakPercentFullCargo = getCloakPercentForCloakUnits(int(math.Round(float64(spec.CloakUnits) * float64(spec.Mass) / float64(spec.Mass+spec.CargoCapacity))))
 
 	if numTachyonDetectors > 0 {
-		// 95% ^ (SQRT(#_of_detectors) = reduction factor for other players' cloaks (capped at 81% or 17TDs)
-		spec.ReduceCloaking = min(math.Pow((1-rules.TachyonCloakReduction), math.Sqrt(float64(numTachyonDetectors))), rules.TachyonMaxCloakReduction)
+		// 95% ^ (SQRT(#_of_detectors) = reduction factor for other players' cloaks (lower is better, down to 81% at 17TDs)
+		spec.ReduceCloaking = max(math.Pow((1-rules.TachyonCloakReduction), math.Sqrt(float64(numTachyonDetectors))), rules.TachyonMaxCloakReduction)
 	} else {
 		spec.ReduceCloaking = 1
 	}

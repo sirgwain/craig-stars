@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/sirgwain/craig-stars/test"
+	"github.com/stretchr/testify/assert"
 )
 
 func TestShipDesign_Validate(t *testing.T) {
@@ -1502,4 +1503,42 @@ func BenchmarkDesignShip(b *testing.B) {
 			designWarship(&rules, player, hull, "Benchmark Ship", 1, 2, purpose)
 		}
 	})
+}
+
+func TestComputeShipDesignSpec_starbaseCloak(t *testing.T) {
+	tests := []struct {
+		name      string
+		race      *Race
+		slots     []ShipDesignSlot
+		wantUnits int
+	}{
+		{"no built in cloak", NewRace(), nil, 0},
+		{"ISB starbases are 20% cloaked", NewRace().WithLRT(ISB), nil, 40},
+		{"ISB adds to cloaks", NewRace().WithLRT(ISB), []ShipDesignSlot{{HullComponent: StealthCloak.Name, HullSlotIndex: 1, Quantity: 1}}, 110},
+		{"SS built in cloak counts once", NewRace().WithPRT(SS), nil, 300},
+		{"SS with ISB", NewRace().WithPRT(SS).WithLRT(ISB), nil, 340},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			player := NewPlayer(1, tt.race.WithSpec(&rules))
+			design := NewShipDesign(1, 1).WithHull(SpaceStation.Name).WithSlots(tt.slots).WithSpec(&rules, player)
+			assert.Equal(t, tt.wantUnits, design.Spec.CloakUnits)
+
+			fleet := &Fleet{Tokens: []ShipToken{{Quantity: 1, design: design}}}
+			assert.Equal(t, tt.wantUnits, ComputeFleetSpec(&rules, player, fleet).CloakUnits)
+		})
+	}
+}
+
+func TestComputeShipDesignSpec_tachyonDetectors(t *testing.T) {
+	player := NewPlayer(1, NewRace().WithSpec(&rules))
+	for _, tt := range []struct {
+		detectors int
+		want      float64
+	}{{0, 1}, {1, .95}, {4, .9025}, {17, .81}, {40, .81}} {
+		design := NewShipDesign(1, 1).WithHull(Nubian.Name).
+			WithSlots([]ShipDesignSlot{{HullComponent: TachyonDetector.Name, HullSlotIndex: 2, Quantity: tt.detectors}}).
+			WithSpec(&rules, player)
+		assert.InDelta(t, tt.want, design.Spec.ReduceCloaking, .001, "%d detectors", tt.detectors)
+	}
 }

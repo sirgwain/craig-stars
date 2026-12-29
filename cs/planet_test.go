@@ -732,3 +732,22 @@ func TestPlanet_MaxBuildable(t *testing.T) {
 		})
 	}
 }
+
+func TestProductivePopulation(t *testing.T) {
+	tests := []struct {
+		name              string
+		pop, maxPop, want int
+	}{
+		{"under max", 500_000, 1_000_000, 500_000},
+		{"at max", 1_000_000, 1_000_000, 1_000_000},
+		{"overcrowded colonists count half", 1_200_000, 1_000_000, 1_100_000},
+		{"double max", 2_000_000, 1_000_000, 1_500_000},
+		{"triple max reaches the cap", 3_000_000, 1_000_000, 2_000_000},
+		{"capped at double", 4_000_000, 1_000_000, 2_000_000},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			assert.Equal(t, tt.want, ProductivePopulation(tt.pop, tt.maxPop, rules.PopulationOvercrowdResourcePenalty, rules.PopulationOvercrowdResourceMax))
+		})
+	}
+}

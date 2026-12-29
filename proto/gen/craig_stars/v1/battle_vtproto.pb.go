@@ -5,8 +5,10 @@
 package craig_starsv1
 
 import (
+	binary "encoding/binary"
 	fmt "fmt"
 	io "io"
+	math "math"
 
 	protohelpers "github.com/planetscale/vtprotobuf/protohelpers"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
@@ -295,6 +297,14 @@ func (m *BattleRecordToken) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	if m.unknownFields != nil {
 		i -= len(m.unknownFields)
 		copy(dAtA[i:], m.unknownFields)
+	}
+	if m.ShieldRegenerationRate != 0 {
+		i -= 8
+		binary.LittleEndian.PutUint64(dAtA[i:], uint64(math.Float64bits(float64(m.ShieldRegenerationRate))))
+		i--
+		dAtA[i] = 0x1
+		i--
+		dAtA[i] = 0x89
 	}
 	if m.AttackWho != 0 {
 		i = protohelpers.EncodeVarint(dAtA, i, uint64(m.AttackWho))
@@ -714,6 +724,9 @@ func (m *BattleRecordToken) SizeVT() (n int) {
 	}
 	if m.AttackWho != 0 {
 		n += 2 + protohelpers.SizeOfVarint(uint64(m.AttackWho))
+	}
+	if m.ShieldRegenerationRate != 0 {
+		n += 10
 	}
 	n += len(m.unknownFields)
 	return n
@@ -1973,6 +1986,17 @@ func (m *BattleRecordToken) UnmarshalVT(dAtA []byte) error {
 					break
 				}
 			}
+		case 17:
+			if wireType != 1 {
+				return fmt.Errorf("proto: wrong wireType = %d for field ShieldRegenerationRate", wireType)
+			}
+			var v uint64
+			if (iNdEx + 8) > l {
+				return io.ErrUnexpectedEOF
+			}
+			v = uint64(binary.LittleEndian.Uint64(dAtA[iNdEx:]))
+			iNdEx += 8
+			m.ShieldRegenerationRate = float64(math.Float64frombits(v))
 		default:
 			iNdEx = preIndex
 			skippy, err := protohelpers.Skip(dAtA[iNdEx:])

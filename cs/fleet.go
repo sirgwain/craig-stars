@@ -567,6 +567,10 @@ func ComputeFleetSpec(rules *Rules, player *Player, fleet *Fleet) FleetSpec {
 	}
 	spec.Mass = fleet.Cargo.Total()
 
+	// cloak units are per kT of the ship carrying them, so this is the sum of each ship's units times its mass.
+	// It's an int64 because big fleets would overflow the 32 bit ints in wasm
+	var totalCloakUnits int64
+
 	for _, token := range fleet.Tokens {
 
 		// update our total ship count
@@ -639,9 +643,6 @@ func ComputeFleetSpec(rules *Rules, player *Player, fleet *Fleet) FleetSpec {
 				spec.MineLayingRateByMineType = make(map[MinefieldType]int)
 			}
 			for key := range token.design.Spec.MineLayingRateByMineType {
-				if _, ok := spec.MineLayingRateByMineType[key]; ok {
-					spec.MineLayingRateByMineType[key] = 0
-				}
 				spec.MineLayingRateByMineType[key] += token.design.Spec.MineLayingRateByMineType[key] * token.Quantity
 			}
 		}
@@ -684,7 +685,11 @@ func ComputeFleetSpec(rules *Rules, player *Player, fleet *Fleet) FleetSpec {
 
 		if token.design.Spec.CloakUnits > 0 {
 			// calculate the cloak units for this token based on the design's cloak units (70 cloak units / kT for a stealth cloak)
-			spec.CloakUnits += token.design.Spec.CloakUnits
+			totalCloakUnits += int64(token.design.Spec.CloakUnits) * int64(token.design.Spec.Mass) * int64(token.Quantity)
+			if token.design.Spec.Starbase {
+				// a starbase's cloak doesn't depend on its mass
+				spec.CloakUnits = token.design.Spec.CloakUnits
+			}
 		} else if !player.Race.Spec.FreeCargoCloaking {
 			// if this ship doesn't have cloaking, it counts as cargo (except for races with free cargo cloaking)
 			spec.BaseCloakedCargo += token.design.Spec.Mass * token.Quantity
@@ -723,8 +728,11 @@ func ComputeFleetSpec(rules *Rules, player *Player, fleet *Fleet) FleetSpec {
 
 	}
 
-	// compute the cloaking based on the cloak units and cargo
-	spec.CloakPercent = computeFleetCloakPercent(&spec, fleet.Cargo.Total()+spec.BaseCloakedCargo, player.Race.Spec.FreeCargoCloaking)
+	// spread the fleet's cloak units over all of its ships and cargo
+	if !spec.Starbase {
+		spec.CloakUnits = computeFleetCloakUnits(totalCloakUnits, spec.MassEmpty, fleet.Cargo.Total(), player.Race.Spec.FreeCargoCloaking)
+	}
+	spec.CloakPercent = getCloakPercentForCloakUnits(spec.CloakUnits)
 
 	if !spec.Starbase {
 		spec.EstimatedRange = fleet.getEstimatedRange(player, spec.Engine.IdealSpeed)
@@ -761,21 +769,17 @@ func (f *Fleet) ComputeFuelUsage(player *Player) {
 	}
 }
 
-// compute a fleet's cloak percent based on its current cargo/mass/cloak units
-func computeFleetCloakPercent(spec *FleetSpec, cargoTotal int, freeCargoCloaking bool) int {
-	cloakUnits := spec.CloakUnits
-
-	// starbases have no mass or cargo, but fleet cloaking is adjusted for it
-	if spec.Mass > 0 {
-		// figure out how much cargo we are cloaking
-		cloakedCargo := 0
-		if !freeCargoCloaking {
-			cloakedCargo = cargoTotal
-		}
-
-		cloakUnits = int(math.Round(float64(cloakUnits) * float64(spec.MassEmpty) / float64(spec.MassEmpty+cloakedCargo)))
+// computeFleetCloakUnits returns a fleet's cloak units per kT: the total cloak units of its ships divided
+// by everything they have to cloak, which includes uncloaked ships and, for most races, cargo
+func computeFleetCloakUnits(totalCloakUnits int64, massEmpty int, cargoTotal int, freeCargoCloaking bool) int {
+	cloakedMass := massEmpty
+	if !freeCargoCloaking {
+		cloakedMass += cargoTotal
 	}
-	return getCloakPercentForCloakUnits(cloakUnits)
+	if cloakedMass <= 0 {
+		return 0
+	}
+	return int(totalCloakUnits / int64(cloakedMass))
 }
 
 // make sure we don't overflow our fuel. After a battle, we might have more fuel than our fleet can hold

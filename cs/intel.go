@@ -15,6 +15,7 @@ type discoverer interface {
 	discoverPlayer(player *Player)
 	discoverPlayerScores(player *Player, hiddenYears int)
 	discoverPlanet(rules *Rules, planet *Planet, penScanned, exactPop bool) error
+	discoverPlanetWithoutStarbase(rules *Rules, planet *Planet) error
 	clearPlanetOwnerIntel(planet *Planet) error
 	discoverPlanetStarbase(planet *Planet) error
 	discoverPlanetCargo(planet *Planet) error
@@ -184,6 +185,7 @@ func (d *discover) discoverPlanet(rules *Rules, planet *Planet, penScanned, exac
 	intel.Spec.HasStargate = planet.Spec.HasStargate
 	intel.Spec.HasMassDriver = planet.Spec.HasMassDriver
 	intel.Spec.DockCapacity = planet.Spec.DockCapacity
+	intel.starbaseSeen = true
 
 	ownedByPlayer := planet.PlayerNum != Unowned && player.Num == planet.PlayerNum
 
@@ -238,6 +240,32 @@ func (d *discover) discoverPlanet(rules *Rules, planet *Planet, penScanned, exac
 	return nil
 }
 
+// discover a pen scanned planet whose starbase is hidden from us by its cloak. The planet looks like it has no
+// starbase, unless we (or an ally) already saw the starbase some other way this year
+func (d *discover) discoverPlanetWithoutStarbase(rules *Rules, planet *Planet) error {
+	intel := d.player.GetPlanetIntel(planet.Num)
+	if intel == nil {
+		return fmt.Errorf("player %s cannot discover planet %s, no intel for planet %d", d.player, planet, planet.Num)
+	}
+
+	starbaseSeen := intel.starbaseSeen
+	starbaseSpec := PlanetStarbaseSpec{}
+	if starbaseSeen {
+		starbaseSpec = intel.Spec.PlanetStarbaseSpec
+	}
+
+	withoutStarbase := *planet
+	withoutStarbase.Starbase = nil
+	withoutStarbase.Spec.PlanetStarbaseSpec = PlanetStarbaseSpec{}
+	if err := d.discoverPlanet(rules, &withoutStarbase, true, false); err != nil {
+		return err
+	}
+
+	intel.starbaseSeen = starbaseSeen
+	intel.Spec.PlanetStarbaseSpec = starbaseSpec
+	return nil
+}
+
 // discover only the planet owner, but nothing else about a planet
 func (d *discover) clearPlanetOwnerIntel(planet *Planet) error {
 
@@ -284,6 +312,8 @@ func (d *discover) discoverPlanetStarbase(planet *Planet) error {
 	intel.Spec.HasStargate = planet.Spec.HasStargate
 	intel.Spec.HasMassDriver = planet.Spec.HasMassDriver
 	intel.Spec.DockCapacity = planet.Spec.DockCapacity
+
+	intel.starbaseSeen = true
 
 	// we fought this starbase (or watched it die), so we know which design is in orbit now
 	if planet.Spec.HasStarbase && planet.Starbase != nil && planet.Starbase.Tokens[0].design != nil {
@@ -735,6 +765,20 @@ func (d *discovererWithAllies) discoverPlanet(rules *Rules, planet *Planet, penS
 	for _, allyDiscoverer := range d.allyDiscoverers {
 		if allyDiscoverer.player.Num != planet.PlayerNum {
 			if err := allyDiscoverer.discoverPlanet(rules, planet, penScanned, mapSharing); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+func (d *discovererWithAllies) discoverPlanetWithoutStarbase(rules *Rules, planet *Planet) error {
+	if err := d.playerDiscoverer.discoverPlanetWithoutStarbase(rules, planet); err != nil {
+		return err
+	}
+	for _, allyDiscoverer := range d.allyDiscoverers {
+		if allyDiscoverer.player.Num != planet.PlayerNum {
+			if err := allyDiscoverer.discoverPlanetWithoutStarbase(rules, planet); err != nil {
 				return err
 			}
 		}
