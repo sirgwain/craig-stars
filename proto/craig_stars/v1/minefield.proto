@@ -47,4 +47,6 @@ message MinefieldDamage {
   bool fleet_destroyed = 3;
   // where the fleet was hit
   Vector position = 4;
+  // the salvage left by a destroyed fleet, if any
+  int32 salvage_num = 5;
 }

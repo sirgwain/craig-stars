@@ -470,9 +470,11 @@ func (m *messageClient) fleetMerged(player *Player, fleet *Fleet, mergedInto *Fl
 		withSpec(PlayerMessageSpec{Name: fleet.Name}))
 }
 
-func (m *messageClient) fleetMinefieldHit(player *Player, fleet *Fleet, minefield *Minefield, minefieldDamage MinefieldDamage) {
+// fleetMinefieldHit tells a player a fleet hit a minefield. The message keeps the damage pointer so
+// salvage dropped after the message is created is still recorded on it.
+func (m *messageClient) fleetMinefieldHit(player *Player, fleet *Fleet, minefield *Minefield, minefieldDamage *MinefieldDamage) {
 	player.Messages = append(player.Messages, newFleetMessage(player,
-		PlayerMessageFleetMinefieldHit, fleet).withSpec(PlayerMessageSpec{MinefieldDamage: &minefieldDamage}.withTargetMinefield(minefield)))
+		PlayerMessageFleetMinefieldHit, fleet).withSpec(PlayerMessageSpec{MinefieldDamage: minefieldDamage}.withTargetMinefield(minefield)))
 }
 
 func (m *messageClient) fleetMinefieldSwept(player *Player, fleet *Fleet, minefield *Minefield, numMinesSwept int) {

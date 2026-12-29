@@ -567,6 +567,19 @@ func (u *Universe) getPlanets(playerNum int) []*Planet {
 	return planets
 }
 
+// getFleetsForNumbering returns a player's fleets, including fleets deleted this turn, so a new fleet
+// doesn't reuse the number of a fleet that was destroyed or merged this turn. Messages generated
+// earlier in the turn still refer to the old fleet by number.
+func (u *Universe) getFleetsForNumbering(playerNum int) []*Fleet {
+	fleets := []*Fleet{}
+	for _, fleet := range u.Fleets {
+		if fleet.PlayerNum == playerNum {
+			fleets = append(fleets, fleet)
+		}
+	}
+	return fleets
+}
+
 func (u *Universe) getFleets(playerNum int) []*Fleet {
 	fleets := []*Fleet{}
 	for _, fleet := range u.Fleets {

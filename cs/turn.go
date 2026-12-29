@@ -1332,16 +1332,13 @@ func (t *turnGenerator) fleetMoveInterrupted(fleet *Fleet, interrupted *fleetMov
 		}
 
 		// tell the fleet owner and the minefield owner the fleet was hit
-		messager.fleetMinefieldHit(player, fleet, minefield, damage)
+		messager.fleetMinefieldHit(player, fleet, minefield, &damage)
 		if minefield.PlayerNum != player.Num {
-			messager.fleetMinefieldHit(minefieldPlayer, fleet, minefield, damage)
+			messager.fleetMinefieldHit(minefieldPlayer, fleet, minefield, &damage)
 		}
 
-		// ships destroyed by mines leave the minerals they were carrying behind as salvage
-		if damage.ShipsDestroyed > 0 {
-			lostCargo := fleet.removeLostShips(&t.game.Rules, player)
-			t.dropSalvage(fleet.Position, fleet.PlayerNum, lostCargo)
-		}
+		// ships destroyed by mines leave salvage behind
+		t.dropMinefieldSalvage(fleet, player, &damage)
 
 		t.log.Debug("minefield damaged fleet",
 			slog.Int("Player", minefield.PlayerNum),
@@ -1362,16 +1359,33 @@ func (t *turnGenerator) fleetMoveInterrupted(fleet *Fleet, interrupted *fleetMov
 	}
 }
 
-// dropSalvage leaves the minerals from lost cargo as salvage in space. Salvage isn't left on a planet.
-func (t *turnGenerator) dropSalvage(position Vector, playerNum int, cargo Cargo) {
-	minerals := Cargo{Ironium: cargo.Ironium, Boranium: cargo.Boranium, Germanium: cargo.Germanium}
-	if minerals.Total() <= 0 {
+// dropMinefieldSalvage removes ships a minefield destroyed from the fleet and leaves salvage where
+// it was hit. If the whole fleet was destroyed, the damage records the salvage so the hit messages,
+// which share the damage, point to it instead of the fleet. This runs after the messages are created
+// because they need the fleet's ships to describe it.
+func (t *turnGenerator) dropMinefieldSalvage(fleet *Fleet, player *Player, damage *MinefieldDamage) {
+	if damage.ShipsDestroyed == 0 {
 		return
 	}
+	lostCargo := fleet.removeLostShips(&t.game.Rules, player)
+	salvage := t.dropSalvage(fleet.Position, fleet.PlayerNum, lostCargo)
+	if damage.FleetDestroyed && salvage != nil {
+		damage.SalvageNum = salvage.Num
+	}
+}
+
+// dropSalvage leaves the minerals from lost cargo as salvage in space. Salvage isn't left on a planet.
+// Like Stars!, ships that weren't carrying minerals still leave a little salvage, 0 to 9kT of each mineral.
+func (t *turnGenerator) dropSalvage(position Vector, playerNum int, cargo Cargo) *Salvage {
 	for _, mo := range t.game.getMapObjectsAtPosition(position) {
 		if _, ok := mo.(*Planet); ok {
-			return
+			return nil
 		}
+	}
+	minerals := Cargo{Ironium: cargo.Ironium, Boranium: cargo.Boranium, Germanium: cargo.Germanium}
+	for minerals.Total() <= 0 {
+		random := t.game.Rules.random
+		minerals = Cargo{Ironium: random.Intn(10), Boranium: random.Intn(10), Germanium: random.Intn(10)}
 	}
 	salvage := t.game.getOrCreateSalvage(position, playerNum, minerals)
 	t.log.Debug("dropped salvage",
@@ -1379,6 +1393,7 @@ func (t *turnGenerator) dropSalvage(position Vector, playerNum int, cargo Cargo)
 		slog.String("Salvage", salvage.Name),
 		slog.String("Cargo", minerals.PrettyString()),
 	)
+	return salvage
 }
 
 // finishFleetMove updates the universe after a fleet's move, deleting it if it lost all its ships
@@ -1664,15 +1679,12 @@ func (t *turnGenerator) detonateMines() {
 				}
 			}
 
-			messager.fleetMinefieldHit(fleetPlayer, fleet, minefield, damage)
+			messager.fleetMinefieldHit(fleetPlayer, fleet, minefield, &damage)
 			if minefield.PlayerNum != fleetPlayer.Num {
-				messager.fleetMinefieldHit(minefieldPlayer, fleet, minefield, damage)
+				messager.fleetMinefieldHit(minefieldPlayer, fleet, minefield, &damage)
 			}
 
-			if damage.ShipsDestroyed > 0 {
-				lostCargo := fleet.removeLostShips(&t.game.Rules, fleetPlayer)
-				t.dropSalvage(fleet.Position, fleet.PlayerNum, lostCargo)
-			}
+			t.dropMinefieldSalvage(fleet, fleetPlayer, &damage)
 
 			t.log.Debug("minefield detonation damaged fleet",
 				slog.Int("Player", minefield.PlayerNum),
@@ -1992,7 +2004,7 @@ func (t *turnGenerator) buildFleet(player *Player, planet *Planet, token ShipTok
 
 // add a new fleet to the universe
 func (t *turnGenerator) addFleet(player *Player, position Vector, token ShipToken, tags Tags) (*Fleet, error) {
-	playerFleets := t.game.getFleets(player.Num)
+	playerFleets := t.game.getFleetsForNumbering(player.Num)
 	fleetNum := player.GetNextFleetNum(playerFleets)
 	fleet := newFleetForToken(player, fleetNum, token, []Waypoint{NewPositionWaypoint(position, token.design.Spec.Engine.IdealSpeed)})
 	fleet.Position = position
@@ -3137,7 +3149,7 @@ func (t *turnGenerator) fleetTransferOwner() {
 				token.DesignNum = targetPlayerDesign.Num
 			}
 
-			playerFleets := t.game.getFleets(targetPlayer.Num)
+			playerFleets := t.game.getFleetsForNumbering(targetPlayer.Num)
 			fleet.Num = targetPlayer.GetNextFleetNum(playerFleets)
 			fleet.PlayerNum = targetPlayer.Num
 

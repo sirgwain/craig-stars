@@ -306,6 +306,11 @@ func (m *MinefieldDamage) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 		i -= len(m.unknownFields)
 		copy(dAtA[i:], m.unknownFields)
 	}
+	if m.SalvageNum != 0 {
+		i = protohelpers.EncodeVarint(dAtA, i, uint64(m.SalvageNum))
+		i--
+		dAtA[i] = 0x28
+	}
 	if m.Position != nil {
 		size, err := m.Position.MarshalToSizedBufferVT(dAtA[:i])
 		if err != nil {
@@ -454,6 +459,9 @@ func (m *MinefieldDamage) SizeVT() (n int) {
 	if m.Position != nil {
 		l = m.Position.SizeVT()
 		n += 1 + l + protohelpers.SizeOfVarint(uint64(l))
+	}
+	if m.SalvageNum != 0 {
+		n += 1 + protohelpers.SizeOfVarint(uint64(m.SalvageNum))
 	}
 	n += len(m.unknownFields)
 	return n
@@ -1158,6 +1166,25 @@ func (m *MinefieldDamage) UnmarshalVT(dAtA []byte) error {
 				return err
 			}
 			iNdEx = postIndex
+		case 5:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field SalvageNum", wireType)
+			}
+			m.SalvageNum = 0
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return protohelpers.ErrIntOverflow
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				m.SalvageNum |= int32(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
 		default:
 			iNdEx = preIndex
 			skippy, err := protohelpers.Skip(dAtA[iNdEx:])

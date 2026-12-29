@@ -9,6 +9,7 @@ import type {
 	Fleet,
 	Minefield,
 	MineralPacket,
+	PlayerMessage,
 	PlayerScore,
 	PlayerUniverse,
 	ShipDesign,
@@ -464,6 +465,22 @@ export class Universe implements PlayerUniverse, DesignFinder {
 
 	getSalvage(num: number | undefined): Salvage | undefined {
 		return this.salvages.find((s) => s.mapObject?.num === num);
+	}
+
+	// Get the map object a minefield message goes to: the fleet, or the salvage it left if it was destroyed.
+	// A destroyed fleet's number may belong to a fleet built later in the turn, so never go to the fleet.
+	getMinefieldMessageTarget(message: PlayerMessage): MapObjectLike | undefined {
+		const damage = message.spec?.minefieldDamage;
+		if (damage?.fleetDestroyed) {
+			return damage.salvageNum ? this.getSalvage(damage.salvageNum) : undefined;
+		}
+		return (
+			this.getFleet(message.target?.targetPlayerNum, message.target?.targetNum) ??
+			this.getMinefield(
+				message.spec?.mapObjectTarget?.targetPlayerNum,
+				message.spec?.mapObjectTarget?.targetNum
+			)
+		);
 	}
 
 	getMyMapObjectsByPosition(position: Position) {

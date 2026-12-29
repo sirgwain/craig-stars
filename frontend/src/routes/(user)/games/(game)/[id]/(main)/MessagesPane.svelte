@@ -98,21 +98,14 @@
 			return false;
 		}
 
+		// minefield messages go to the fleet, the salvage it left if it was destroyed, or the minefield
+		if (message.spec?.mapObjectTarget?.targetType === MapObjectType.MINEFIELD) {
+			return !!$universe.getMinefieldMessageTarget(message);
+		}
+
 		// the target may be gone, i.e. a fleet that was merged into another fleet
 		const target = getMapObjectTarget(message);
 		if (target.targetType !== MapObjectType.UNSPECIFIED && !$universe.getMapObject(target)) {
-			// a fleet destroyed by mines still goes to its salvage or the minefield
-			const spec = message.spec;
-			if (spec?.mapObjectTarget?.targetType === MapObjectType.MINEFIELD) {
-				const hitPosition = spec.minefieldDamage?.position;
-				return !!(
-					(hitPosition && $universe.getSalvageAtPosition(hitPosition)) ||
-					$universe.getMinefield(
-						spec.mapObjectTarget.targetPlayerNum,
-						spec.mapObjectTarget.targetNum
-					)
-				);
-			}
 			return false;
 		}
 

@@ -67,7 +67,8 @@ type MinefieldDamage struct {
 	Damage         int    `json:"damage,omitempty"`
 	ShipsDestroyed int    `json:"shipsDestroyed,omitempty"`
 	FleetDestroyed bool   `json:"fleetDestroyed,omitempty"`
-	Position       Vector `json:"position,omitempty"` // where the fleet was hit
+	Position       Vector `json:"position,omitempty"`   // where the fleet was hit
+	SalvageNum     int    `json:"salvageNum,omitempty"` // the salvage left by a destroyed fleet, if any
 }
 
 func (dmg MinefieldDamage) noDamage() bool {
