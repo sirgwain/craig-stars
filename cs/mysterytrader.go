@@ -487,8 +487,8 @@ func (mt *MysteryTrader) meet(rules *Rules, game *Game, fleet *Fleet, player *Pl
 }
 
 // getTechLevelReward grants research to a player and returns the tech levels they gained.
-// Each grant favors a random field but sometimes goes to the lowest field. The trader doubles
-// any research already spent on the field and adds the cost of its next level.
+// Each grant favors a random field but sometimes goes to the lowest field. The trader pays
+// the full cost of the field's next level, so any research already spent on the field carries over.
 func (mt *MysteryTrader) getTechLevelReward(rules *Rules, player *Player, gift int) MysteryTraderReward {
 	numLevels := player.TechLevels.Total()
 	grants := 0
@@ -515,7 +515,7 @@ func (mt *MysteryTrader) getTechLevelReward(rules *Rules, player *Player, gift i
 				field = candidate
 			}
 		}
-		addFieldResearch(rules, player, field, nextLevelCost(rules, player, field)+player.TechLevelsSpent.Get(field))
+		addFieldResearch(rules, player, field, nextLevelCost(rules, player, field))
 	}
 	return MysteryTraderReward{Type: MysteryTraderRewardResearch, TechLevels: player.TechLevels.Subtract(before)}
 }

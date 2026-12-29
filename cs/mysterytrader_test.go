@@ -286,7 +286,7 @@ func TestMysteryTrader_getTechLevelReward(t *testing.T) {
 		assert.Equal(t, tt.want, mt.getTechLevelReward(&r, p, tt.gift).TechLevels.Total(), "gift %d", tt.gift)
 	}
 
-	t.Run("research already spent is doubled, high tech players get one level", func(t *testing.T) {
+	t.Run("research already spent is kept, high tech players get one level", func(t *testing.T) {
 		r := NewRulesWithSeed(0)
 		r.random = &testRandom{}
 		p := NewPlayer(1, NewRace()).WithTechLevels(TechLevel{20, 20, 20, 20, 20, 20}).WithTechLevelsSpent(TechLevel{Energy: 100})
@@ -296,6 +296,20 @@ func TestMysteryTrader_getTechLevelReward(t *testing.T) {
 		reward := mt.getTechLevelReward(&r, p, 5000)
 		assert.Equal(t, TechLevel{Energy: 1}, reward.TechLevels)
 		assert.Equal(t, 21, p.TechLevels.Energy)
-		assert.Equal(t, 200, p.TechLevelsSpent.Energy)
+		assert.Equal(t, 100, p.TechLevelsSpent.Energy)
+	})
+
+	t.Run("fields close to their next level gain one level per grant", func(t *testing.T) {
+		r := NewRulesWithSeed(0)
+		r.random = &testRandom{}
+		p := NewPlayer(1, NewRace().WithSpec(&r)).WithTechLevels(TechLevel{6, 6, 6, 6, 6, 6})
+		for _, field := range TechFields {
+			p.TechLevelsSpent.Set(field, nextLevelCost(&r, p, field)-1)
+		}
+		spent := p.TechLevelsSpent
+		mt := newMysteryTrader(Vector{}, 1, 7, Vector{100, 0}, 5000, MysteryTraderRewardResearch)
+
+		assert.Equal(t, 10, mt.getTechLevelReward(&r, p, 10000).TechLevels.Total())
+		assert.Equal(t, spent, p.TechLevelsSpent)
 	})
 }
