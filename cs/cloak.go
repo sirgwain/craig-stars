@@ -6,7 +6,7 @@ package cs
 func getCloakPercentForCloakUnits(cloakUnits int) (cloakPercent int) {
 	// This is just a piecewise function
 	if cloakUnits <= 100 {
-		return cloakUnits/2 + cloakUnits%2 // round units up
+		return cloakUnits / 2
 	}
 
 	cloakUnits -= 100

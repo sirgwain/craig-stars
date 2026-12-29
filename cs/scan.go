@@ -96,7 +96,13 @@ func (scan *playerScanner) scanPlanets(scanners []scanner, cargoScanners []scann
 		}
 
 		// a cloaked starbase can be hidden from scanners that see the planet itself
-		starbaseHidden := scan.starbaseHidden(planet, scanners, cargoScanners, starGateScanners)
+		starbaseHidden := scan.starbaseHidden(planet, scanners, cargoScanners)
+		if starbaseHidden && planet.Spec.PlanetStarbaseSpec.HasStargate {
+			// our stargates only detect starbases that have a stargate
+			starbaseHidden = !slices.ContainsFunc(starGateScanners, func(s scanner) bool {
+				return scan.fleetInScannerRange(planet.Starbase, s)
+			})
+		}
 
 		// try and scan the planet with this scanner
 		for _, scanner := range scanners {
@@ -156,7 +162,7 @@ func (scan *playerScanner) scanPlanets(scanners []scanner, cargoScanners []scann
 	return nil
 }
 
-// starbaseHidden returns true if a planet has a starbase, but its cloak hides it from all of our scanners
+// starbaseHidden returns true if a planet has a starbase, but its cloak hides it from all of these scanners
 func (scan *playerScanner) starbaseHidden(planet *Planet, scannerLists ...[]scanner) bool {
 	if planet.Starbase == nil {
 		return false
@@ -753,6 +759,10 @@ func (scan *playerScanner) getStarGateScanners() []scanner {
 				Position:             planet.Position,
 				RangePen:             penRange,
 				CloakReductionFactor: 1,
+			}
+			if planet.Spec.PlanetStarbaseSpec.SafeRange == InfiniteGate {
+				// cloaks have no effect on gates with unlimited range
+				scanner.CloakReductionFactor = 0
 			}
 			scanners = append(scanners, scanner)
 		}

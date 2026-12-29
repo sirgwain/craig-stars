@@ -15,7 +15,7 @@ func Test_getCloakPercentForCloakUnits(t *testing.T) {
 		want       int
 	}{
 		{"no cloak", 0, 0},
-		{"19 cloak units = 10% cloaking", 19, 10},
+		{"19 cloak units = 9% cloaking", 19, 9},
 		{"70 cloak units = 35% cloaking", 70, 35},
 		{"110 cloak units = 51% cloaking", 110, 51},
 		{"200 cloak units = 62% cloaking", 200, 62},

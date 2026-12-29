@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"math"
 	"reflect"
+	"slices"
 	"testing"
 
 	"github.com/sirgwain/craig-stars/test"
@@ -108,7 +109,7 @@ func Test_getStargateScanners(t *testing.T) {
 		{
 			"Single Planet, starbase with 100/any gate, IT",
 			args{planet: NewPlanet(), player: NewPlayer(1, NewRace().WithPRT(IT).WithSpec(&rules)), stargate: &Stargate100_Any},
-			[]scanner{{RangePen: math.MaxInt16, CloakReductionFactor: 1}},
+			[]scanner{{RangePen: math.MaxInt16, CloakReductionFactor: 0}},
 		},
 	}
 	for _, tt := range tests {
@@ -707,4 +708,64 @@ func Test_scanPlanetsCloakedStarbase(t *testing.T) {
 		assert.NoError(t, scan.scanPlanets([]scanner{penScanner(0, 200)}, nil, nil))
 		assert.False(t, player.PlanetIntels[1].Spec.HasStarbase)
 	})
+}
+
+func Test_scanPlanetsCloakedStarbaseWithStargates(t *testing.T) {
+	tests := []struct {
+		name         string
+		gate         *TechHullComponent
+		targetGated  bool
+		cloakPercent int
+		pen          bool // also pen scan the planet from too far away to see the starbase
+		wantPlanet   bool
+		wantStarbase bool
+	}{
+		{"gate sees gate", &Stargate100_250, true, 20, false, true, true},
+		{"cloak hides gate", &Stargate100_250, true, 98, false, false, false},
+		{"unlimited gate ignores cloak", &Stargate100_Any, true, 98, false, true, true},
+		{"unlimited gate ignores cloak of a pen scanned planet", &Stargate100_Any, true, 98, true, true, true},
+		{"gates don't see starbases without gates", &Stargate100_Any, false, 98, true, true, false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			station := func(gate *TechHullComponent) ShipDesign {
+				design := Designs(DesignSpaceStation)[0]
+				if gate != nil {
+					design.Slots = append(slices.Clone(design.Slots), ShipDesignSlot{HullComponent: gate.Name, HullSlotIndex: 1, Quantity: 1})
+				}
+				return design
+			}
+			ours, theirs := station(tt.gate), station(nil)
+			if tt.targetGated {
+				theirs = station(&Stargate100_250)
+			}
+			u := newTestUniverse(t, TestScenario{
+				Players: []ScenarioPlayer{{Player: NewPlayer(1, NewRace().WithPRT(IT)), Designs: Designs(ours)}, {Designs: Designs(theirs)}},
+				Planets: []ScenarioPlanet{
+					{Name: "Planet 1", Owner: 1, Starbase: ours.Name, Cargo: Cargo{Colonists: 2500}},
+					{Name: "Planet 2", Owner: 2, Starbase: theirs.Name, Position: Vector{100, 0}, Cargo: Cargo{Colonists: 2500}},
+				},
+			})
+			// far enough that even an unlimited gate would miss it if the cloak counted
+			target := u.Planet("Planet 2")
+			if tt.gate == &Stargate100_Any {
+				target.Position = Vector{1000, 0}
+				target.Starbase.Position = target.Position
+			}
+			target.Starbase.Spec.CloakPercent = tt.cloakPercent
+
+			player := u.Player(1)
+			// forget what the test universe already told us
+			player.PlanetIntels[1].ReportAge = ReportAgeUnexplored
+			player.PlanetIntels[1].Spec = PlanetSpec{}
+			scan := playerScanner{u.Game.Universe, &u.Game.Rules, player, u.Game.Players, make(map[int]bool), newDiscoverer(testLogger, player)}
+			scanners := []scanner{}
+			if tt.pen {
+				scanners = append(scanners, scanner{Range: 1000, RangePen: 1000, CloakReductionFactor: 1})
+			}
+			assert.NoError(t, scan.scanPlanets(scanners, nil, scan.getStarGateScanners()))
+			assert.Equal(t, tt.wantPlanet, player.PlanetIntels[1].Explored())
+			assert.Equal(t, tt.wantStarbase, player.PlanetIntels[1].Spec.HasStarbase)
+		})
+	}
 }

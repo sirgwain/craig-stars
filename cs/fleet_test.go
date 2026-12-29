@@ -3145,7 +3145,7 @@ func Test_computeFleetSpec_mixedDesigns(t *testing.T) {
 		// 1400*110 / (110 + 11370) = 13 units/kT
 		spec := ComputeFleetSpec(&rules, player, newFleet(Cargo{}, token(1, cloaker), token(10, battleship)))
 		assert.Equal(t, 13, spec.CloakUnits)
-		assert.Equal(t, 7, spec.CloakPercent)
+		assert.Equal(t, 6, spec.CloakPercent)
 
 		// every ship in a stack counts: 10*1400*110 / (1100 + 1137) = 688
 		spec = ComputeFleetSpec(&rules, player, newFleet(Cargo{}, token(10, cloaker), token(1, battleship)))
