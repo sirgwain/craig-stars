@@ -33,6 +33,8 @@ type Planet struct {
 	// the player who owned this planet when the turn started. Colonists can take over a planet that was
 	// inhabited at the start of the turn, even if its population died during the turn
 	ownerAtTurnStart int
+	// for intel, true if the player has seen this planet's starbase (or that it has none) this year
+	starbaseSeen bool
 }
 
 type PlanetOrders struct {
@@ -222,7 +224,7 @@ func (p *Planet) addPopulation(pop int) {
 // Return the amount of population considered productive for resource production,
 // taking into account overcrowding penalties.
 func ProductivePopulation(pop, maxPop int, overcrowdPenalty, overcrowdResourceMax float64) int {
-	popOverCap := float64(pop) + max(0, float64(pop-maxPop)*overcrowdPenalty)
+	popOverCap := float64(pop) - max(0, float64(pop-maxPop)*overcrowdPenalty)
 	return roundTo100(min(
 		float64(maxPop)*(1+overcrowdResourceMax), popOverCap), math.Floor)
 }

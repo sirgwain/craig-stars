@@ -45,6 +45,7 @@ type BattleRecordToken struct {
 	PrimaryTarget           BattleTarget    `json:"primaryTarget"`
 	SecondaryTarget         BattleTarget    `json:"secondaryTarget"`
 	AttackWho               BattleAttackWho `json:"attackWho"`
+	ShieldRegenerationRate  float64         `json:"shieldRegenerationRate,omitempty"` // lets a replay regenerate shields each round
 }
 
 type BattleRecordDestroyedToken struct {

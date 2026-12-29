@@ -57,6 +57,7 @@ func newBattleToken(rules *Rules, num int, position Vector, token *ShipToken, ba
 			PrimaryTarget:           battlePlan.PrimaryTarget,
 			SecondaryTarget:         battlePlan.SecondaryTarget,
 			AttackWho:               battlePlan.AttackWho,
+			ShieldRegenerationRate:  player.Race.Spec.ShieldRegenerationRate,
 		},
 		ShipToken:         token,
 		player:            player,

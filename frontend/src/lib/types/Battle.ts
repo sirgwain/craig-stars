@@ -47,6 +47,8 @@ export type PhaseToken = {
 	quantity: number;
 	quantityDamaged: number;
 	damage: number;
+	// the shields of the stack's remaining ships at full strength
+	totalStackShields?: number;
 } & BattleRecordTokenJson & { x: number; y: number };
 
 type TokensByLocation = Record<string, PhaseToken[]>;
@@ -133,16 +135,20 @@ export class Battle implements BattleRecord {
 		this.tokensByPhaseByLocation = [];
 
 		// starting token configuration
-		let tokens: PhaseToken[] = this.tokens.map((t) => ({
-			...toJson(BattleRecordTokenSchema, t),
-			quantity: t.startingQuantity,
-			quantityDamaged: t.startingQuantityDamaged ?? 0,
-			damage: t.startingDamage ?? 0,
-			x: t.position?.x ?? 0,
-			y: t.position?.y ?? 0,
-			stackShields:
-				(designFinder.getDesign(t.playerNum, t.designNum)?.spec?.shields ?? 0) * t.startingQuantity
-		}));
+		let tokens: PhaseToken[] = this.tokens.map((t) => {
+			const stackShields =
+				(designFinder.getDesign(t.playerNum, t.designNum)?.spec?.shields ?? 0) * t.startingQuantity;
+			return {
+				...toJson(BattleRecordTokenSchema, t),
+				quantity: t.startingQuantity,
+				quantityDamaged: t.startingQuantityDamaged ?? 0,
+				damage: t.startingDamage ?? 0,
+				x: t.position?.x ?? 0,
+				y: t.position?.y ?? 0,
+				stackShields,
+				totalStackShields: stackShields
+			};
+		});
 
 		// set the first phase to our base tokens
 		this.tokensByPhaseByLocation.push(groupBy(tokens, (t) => getTokenLocationKey(t.x, t.y)));
@@ -152,6 +158,9 @@ export class Battle implements BattleRecord {
 		let phase = 1;
 		for (let round = 1; round < this.actionsPerRound.length; round++) {
 			const roundActions = this.actionsPerRound[round];
+			if (round > 1) {
+				tokens = tokens.map(regenerateShields);
+			}
 			for (let actionIndex = 0; actionIndex < roundActions.actions.length; actionIndex++, phase++) {
 				// find the action for this phase
 				const action = roundActions.actions[actionIndex];
@@ -174,6 +183,7 @@ export class Battle implements BattleRecord {
 						phaseToken.action = undefined;
 					}
 					if (action.target && action.targetNum === phaseToken.num) {
+						const oldQuantity = phaseToken.quantity;
 						Object.assign(phaseToken, action.target);
 						phaseToken.target = true;
 						if (!action.target.quantity) {
@@ -186,6 +196,13 @@ export class Battle implements BattleRecord {
 								0,
 								(phaseToken.stackShields ?? 0) - (action.damageDoneShields ?? 0)
 							);
+						}
+						// destroyed ships take their shields with them
+						const newQuantity = action.target.quantity;
+						if (newQuantity < oldQuantity) {
+							const scale = (shields = 0) => Math.round((shields * newQuantity) / oldQuantity);
+							phaseToken.stackShields = scale(phaseToken.stackShields);
+							phaseToken.totalStackShields = scale(phaseToken.totalStackShields);
 						}
 					}
 					return phaseToken;
@@ -200,6 +217,18 @@ export class Battle implements BattleRecord {
 			}
 		}
 	}
+}
+
+// regenerate a token's shields at the start of a round, the same way the battle itself does.
+// Shields that are completely down stay down.
+function regenerateShields(token: PhaseToken): PhaseToken {
+	const rate = Number(token.shieldRegenerationRate ?? 0);
+	const shields = token.stackShields ?? 0;
+	const total = token.totalStackShields ?? 0;
+	if (rate <= 0 || shields <= 0 || token.quantity <= 0 || token.ranAway) {
+		return token;
+	}
+	return { ...token, stackShields: Math.min(total, shields + Math.floor(total * rate + 0.5)) };
 }
 
 export const getTokenLocationKey = (

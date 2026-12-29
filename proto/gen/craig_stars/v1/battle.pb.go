@@ -307,6 +307,7 @@ type BattleRecordToken struct {
 	PrimaryTarget           BattleTarget           `protobuf:"varint,14,opt,name=primary_target,json=primaryTarget,proto3,enum=craig_stars.v1.BattleTarget" json:"primary_target,omitempty"`
 	SecondaryTarget         BattleTarget           `protobuf:"varint,15,opt,name=secondary_target,json=secondaryTarget,proto3,enum=craig_stars.v1.BattleTarget" json:"secondary_target,omitempty"`
 	AttackWho               BattleAttackWho        `protobuf:"varint,16,opt,name=attack_who,json=attackWho,proto3,enum=craig_stars.v1.BattleAttackWho" json:"attack_who,omitempty"`
+	ShieldRegenerationRate  float64                `protobuf:"fixed64,17,opt,name=shield_regeneration_rate,json=shieldRegenerationRate,proto3" json:"shield_regeneration_rate,omitempty"`
 	unknownFields           protoimpl.UnknownFields
 	sizeCache               protoimpl.SizeCache
 }
@@ -451,6 +452,13 @@ func (x *BattleRecordToken) GetAttackWho() BattleAttackWho {
 		return x.AttackWho
 	}
 	return BattleAttackWho_BATTLE_ATTACK_WHO_UNSPECIFIED
+}
+
+func (x *BattleRecordToken) GetShieldRegenerationRate() float64 {
+	if x != nil {
+		return x.ShieldRegenerationRate
+	}
+	return 0
 }
 
 type BattleRecordDestroyedToken struct {
@@ -695,7 +703,7 @@ const file_craig_stars_v1_battle_proto_rawDesc = "" +
 	"\x05value\x18\x02 \x01(\x05R\x05value:\x028\x01\x1a[\n" +
 	"\x16CargoLostByPlayerEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\x05R\x03key\x12+\n" +
-	"\x05value\x18\x02 \x01(\v2\x15.craig_stars.v1.CargoR\x05value:\x028\x01\"\xb8\x05\n" +
+	"\x05value\x18\x02 \x01(\v2\x15.craig_stars.v1.CargoR\x05value:\x028\x01\"\xf2\x05\n" +
 	"\x11BattleRecordToken\x12\x10\n" +
 	"\x03num\x18\x01 \x01(\x05R\x03num\x12\x1d\n" +
 	"\n" +
@@ -718,7 +726,8 @@ const file_craig_stars_v1_battle_proto_rawDesc = "" +
 	"\x0eprimary_target\x18\x0e \x01(\x0e2\x1c.craig_stars.v1.BattleTargetR\rprimaryTarget\x12G\n" +
 	"\x10secondary_target\x18\x0f \x01(\x0e2\x1c.craig_stars.v1.BattleTargetR\x0fsecondaryTarget\x12>\n" +
 	"\n" +
-	"attack_who\x18\x10 \x01(\x0e2\x1f.craig_stars.v1.BattleAttackWhoR\tattackWho\"\x88\x01\n" +
+	"attack_who\x18\x10 \x01(\x0e2\x1f.craig_stars.v1.BattleAttackWhoR\tattackWho\x128\n" +
+	"\x18shield_regeneration_rate\x18\x11 \x01(\x01R\x16shieldRegenerationRate\"\x88\x01\n" +
 	"\x1aBattleRecordDestroyedToken\x12\x10\n" +
 	"\x03num\x18\x01 \x01(\x05R\x03num\x12\x1d\n" +
 	"\n" +

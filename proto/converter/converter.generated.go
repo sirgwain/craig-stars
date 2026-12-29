@@ -2586,6 +2586,7 @@ func (c *ProtoConverter) csBattleRecordTokenToPCraig_starsv1BattleRecordToken(so
 	craig_starsv1BattleRecordToken.PrimaryTarget = CSBattleTargetToBattleTarget(source.PrimaryTarget)
 	craig_starsv1BattleRecordToken.SecondaryTarget = CSBattleTargetToBattleTarget(source.SecondaryTarget)
 	craig_starsv1BattleRecordToken.AttackWho = CSBattleAttackWhoToBattleAttackWho(source.AttackWho)
+	craig_starsv1BattleRecordToken.ShieldRegenerationRate = source.ShieldRegenerationRate
 	return &craig_starsv1BattleRecordToken
 }
 func (c *ProtoConverter) csBattleRulesToPCraig_starsv1BattleRules(source cs.BattleRules) *v1.BattleRules {
@@ -3370,6 +3371,7 @@ func (c *ProtoConverter) pCraig_starsv1BattleRecordTokenToCsBattleRecordToken(so
 		csBattleRecordToken.PrimaryTarget = BattleTargetToCSBattleTarget((*source).PrimaryTarget)
 		csBattleRecordToken.SecondaryTarget = BattleTargetToCSBattleTarget((*source).SecondaryTarget)
 		csBattleRecordToken.AttackWho = BattleAttackWhoToCSBattleAttackWho((*source).AttackWho)
+		csBattleRecordToken.ShieldRegenerationRate = (*source).ShieldRegenerationRate
 	}
 	return csBattleRecordToken
 }

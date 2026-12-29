@@ -346,7 +346,7 @@ func NewRulesWithSeed(seed int64) Rules {
 		WormholeMinPlanetDistance: 30,
 		// TODO: Change tachyon cloak reduction to a property of the technology itself
 		TachyonCloakReduction:              .05, // 5% diminishing cloak reduction per detector
-		TachyonMaxCloakReduction:           .81, // tachyon detectors cap at 81% cloaking reduction
+		TachyonMaxCloakReduction:           .81, // tachyon detectors can reduce cloaks to no less than 81% of their strength
 		MaxPopulation:                      1_000_000,
 		MinFactories:                       10,   // planets always have room for at least 10 factories, even with a tiny max pop
 		MinMines:                           10,   // planets always have room for at least 10 mines, even with a tiny max pop

@@ -52,6 +52,7 @@ message BattleRecordToken {
   BattleTarget primary_target = 14;
   BattleTarget secondary_target = 15;
   BattleAttackWho attack_who = 16;
+  double shield_regeneration_rate = 17;
 }
 
 message BattleRecordDestroyedToken {

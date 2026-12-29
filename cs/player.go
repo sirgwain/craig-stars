@@ -455,6 +455,7 @@ func (p *Player) clearTransientIntel() {
 // for reports that stick around, increment the report age
 func (p *Player) incrementReportAge() {
 	for _, planet := range p.PlanetIntels {
+		planet.starbaseSeen = false
 		if planet.ReportAge != ReportAgeUnexplored {
 			planet.ReportAge++
 		}

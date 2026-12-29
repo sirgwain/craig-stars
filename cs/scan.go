@@ -95,9 +95,12 @@ func (scan *playerScanner) scanPlanets(scanners []scanner, cargoScanners []scann
 			continue
 		}
 
+		// a cloaked starbase can be hidden from scanners that see the planet itself
+		starbaseHidden := scan.starbaseHidden(planet, scanners, cargoScanners, starGateScanners)
+
 		// try and scan the planet with this scanner
 		for _, scanner := range scanners {
-			scanned, err := scan.scanPlanet(planet, scanner)
+			scanned, err := scan.scanPlanet(planet, scanner, starbaseHidden)
 			if err != nil {
 				return err
 			}
@@ -111,7 +114,7 @@ func (scan *playerScanner) scanPlanets(scanners []scanner, cargoScanners []scann
 		if planet.Spec.PlanetStarbaseSpec.HasStargate {
 			for _, scanner := range starGateScanners {
 				if scan.fleetInScannerRange(planet.Starbase, scanner) {
-					scanned, err := scan.scanPlanet(planet, scanner)
+					scanned, err := scan.scanPlanet(planet, scanner, starbaseHidden)
 					if err != nil {
 						return err
 					}
@@ -124,7 +127,7 @@ func (scan *playerScanner) scanPlanets(scanners []scanner, cargoScanners []scann
 
 		// try and scan the planet with a cargo scanner
 		for _, scanner := range cargoScanners {
-			scanned, err := scan.scanPlanet(planet, scanner)
+			scanned, err := scan.scanPlanet(planet, scanner, starbaseHidden)
 			if err != nil {
 				return err
 			}
@@ -153,13 +156,39 @@ func (scan *playerScanner) scanPlanets(scanners []scanner, cargoScanners []scann
 	return nil
 }
 
+// starbaseHidden returns true if a planet has a starbase, but its cloak hides it from all of our scanners
+func (scan *playerScanner) starbaseHidden(planet *Planet, scannerLists ...[]scanner) bool {
+	if planet.Starbase == nil {
+		return false
+	}
+	// Tachyon Detectors don't help against starbase cloaks
+	cloakFactor := getCloakFactor(planet.Starbase.Spec.CloakPercent, NoCloakFactor)
+	for _, scanners := range scannerLists {
+		for _, scanner := range scanners {
+			distanceSquared := scanner.Position.DistanceSquaredTo(planet.Position)
+			// nothing hides from a scanner in the same spot
+			if distanceSquared == 0 && (scanner.Range != NoScanner || scanner.RangePen != NoScanner) {
+				return false
+			}
+			if scanner.RangePen != NoScanner && scanner.RangePenSquared(cloakFactor) >= distanceSquared {
+				return false
+			}
+		}
+	}
+	return true
+}
+
 // scan this planet
-func (scan *playerScanner) scanPlanet(planet *Planet, scanner scanner) (scanned bool, err error) {
+func (scan *playerScanner) scanPlanet(planet *Planet, scanner scanner, starbaseHidden bool) (scanned bool, err error) {
 	if scanner.RangePen != NoScanner && scanner.RangePenSquared(NoCloakFactor) >= scanner.Position.DistanceSquaredTo(planet.Position) {
 		if planet.Owned() {
 			scan.discoveredPlayers[planet.PlayerNum] = true
 		}
-		if err := scan.discoverer.discoverPlanet(scan.rules, planet, true, planet.OwnedBy(scan.player.Num)); err != nil {
+		if starbaseHidden {
+			if err := scan.discoverer.discoverPlanetWithoutStarbase(scan.rules, planet); err != nil {
+				return false, err
+			}
+		} else if err := scan.discoverer.discoverPlanet(scan.rules, planet, true, planet.OwnedBy(scan.player.Num)); err != nil {
 			return false, err
 		}
 		if scanner.DiscoverPlanetCargo {
