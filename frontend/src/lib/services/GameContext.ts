@@ -434,33 +434,19 @@ export async function createGameContext(
 		}
 
 		if (message.spec?.mapObjectTarget?.targetType === MapObjectType.MINEFIELD) {
-			const fleet = universe.getFleet(message.target?.targetPlayerNum, message.target?.targetNum);
-			const mf = universe.getMinefield(
-				message.spec?.mapObjectTarget?.targetPlayerNum,
-				message.spec?.mapObjectTarget?.targetNum
-			);
-			if (fleet) {
-				// command our own fleets (like minesweepers), select others
-				gotoTargetFleet(fleet, playerNum, universe);
-				zoomToMapObject(fleet);
+			// go to the fleet, the salvage it left if it was destroyed, or the minefield
+			const target = universe.getMinefieldMessageTarget(message);
+			if (target) {
+				if (target.mapObject?.type === MapObjectType.FLEET) {
+					// command our own fleets (like minesweepers), select others
+					gotoTargetFleet(target, playerNum, universe);
+				} else {
+					selectMapObject(target);
+				}
+				zoomToMapObject(target);
 				goto(`/games/${gameId}`);
-				return;
 			}
-			// a fleet destroyed by mines leaves salvage where it was hit
-			const hitPosition = message.spec?.minefieldDamage?.position;
-			const salvage = hitPosition ? universe.getSalvageAtPosition(hitPosition) : undefined;
-			if (salvage) {
-				selectMapObject(salvage);
-				zoomToMapObject(salvage);
-				goto(`/games/${gameId}`);
-				return;
-			}
-			if (mf) {
-				selectMapObject(mf);
-				zoomToMapObject(mf);
-				goto(`/games/${gameId}`);
-				return;
-			}
+			return;
 		}
 
 		if (message.target?.targetNum) {

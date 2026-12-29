@@ -368,7 +368,9 @@ type MinefieldDamage struct {
 	ShipsDestroyed int32                  `protobuf:"varint,2,opt,name=ships_destroyed,json=shipsDestroyed,proto3" json:"ships_destroyed,omitempty"`
 	FleetDestroyed bool                   `protobuf:"varint,3,opt,name=fleet_destroyed,json=fleetDestroyed,proto3" json:"fleet_destroyed,omitempty"`
 	// where the fleet was hit
-	Position      *Vector `protobuf:"bytes,4,opt,name=position,proto3" json:"position,omitempty"`
+	Position *Vector `protobuf:"bytes,4,opt,name=position,proto3" json:"position,omitempty"`
+	// the salvage left by a destroyed fleet, if any
+	SalvageNum    int32 `protobuf:"varint,5,opt,name=salvage_num,json=salvageNum,proto3" json:"salvage_num,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -431,6 +433,13 @@ func (x *MinefieldDamage) GetPosition() *Vector {
 	return nil
 }
 
+func (x *MinefieldDamage) GetSalvageNum() int32 {
+	if x != nil {
+		return x.SalvageNum
+	}
+	return 0
+}
+
 var File_craig_stars_v1_minefield_proto protoreflect.FileDescriptor
 
 const file_craig_stars_v1_minefield_proto_rawDesc = "" +
@@ -459,12 +468,14 @@ const file_craig_stars_v1_minefield_proto_rawDesc = "" +
 	"\x11damage_per_engine\x18\x06 \x01(\x05R\x0fdamagePerEngine\x12!\n" +
 	"\fsweep_factor\x18\a \x01(\x01R\vsweepFactor\x12\x1b\n" +
 	"\tmin_decay\x18\b \x01(\x05R\bminDecay\x12!\n" +
-	"\fcan_detonate\x18\t \x01(\bR\vcanDetonate\"\xaf\x01\n" +
+	"\fcan_detonate\x18\t \x01(\bR\vcanDetonate\"\xd0\x01\n" +
 	"\x0fMinefieldDamage\x12\x16\n" +
 	"\x06damage\x18\x01 \x01(\x05R\x06damage\x12'\n" +
 	"\x0fships_destroyed\x18\x02 \x01(\x05R\x0eshipsDestroyed\x12'\n" +
 	"\x0ffleet_destroyed\x18\x03 \x01(\bR\x0efleetDestroyed\x122\n" +
-	"\bposition\x18\x04 \x01(\v2\x16.craig_stars.v1.VectorR\bposition*\x85\x01\n" +
+	"\bposition\x18\x04 \x01(\v2\x16.craig_stars.v1.VectorR\bposition\x12\x1f\n" +
+	"\vsalvage_num\x18\x05 \x01(\x05R\n" +
+	"salvageNum*\x85\x01\n" +
 	"\rMinefieldType\x12\x1e\n" +
 	"\x1aMINEFIELD_TYPE_UNSPECIFIED\x10\x00\x12\x1b\n" +
 	"\x17MINEFIELD_TYPE_STANDARD\x10\x01\x12\x18\n" +

@@ -12,7 +12,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file craig_stars/v1/minefield.proto.
  */
 export const file_craig_stars_v1_minefield: GenFile = /*@__PURE__*/
-  fileDesc("Ch5jcmFpZ19zdGFycy92MS9taW5lZmllbGQucHJvdG8SDmNyYWlnX3N0YXJzLnYxIvUBCglNaW5lZmllbGQSNAoOZ2FtZV9kYl9vYmplY3QYASABKAsyHC5jcmFpZ19zdGFycy52MS5HYW1lREJPYmplY3QSLQoKbWFwX29iamVjdBgCIAEoCzIZLmNyYWlnX3N0YXJzLnYxLk1hcE9iamVjdBI5ChBtaW5lZmllbGRfb3JkZXJzGAMgASgLMh8uY3JhaWdfc3RhcnMudjEuTWluZWZpZWxkT3JkZXJzEjUKDm1pbmVmaWVsZF90eXBlGAQgASgOMh0uY3JhaWdfc3RhcnMudjEuTWluZWZpZWxkVHlwZRIRCgludW1fbWluZXMYBSABKAUiIwoPTWluZWZpZWxkT3JkZXJzEhAKCGRldG9uYXRlGAEgASgIIkkKDU1pbmVmaWVsZFNwZWMSDgoGcmFkaXVzGAEgASgBEhIKCmRlY2F5X3JhdGUYAiABKAUSFAoMY2FuX2RldG9uYXRlGAMgASgIIvEBCg5NaW5lZmllbGRTdGF0cxIfChdtaW5fZGFtYWdlX3Blcl9mbGVldF9ycxgBIAEoBRIcChRkYW1hZ2VfcGVyX2VuZ2luZV9ycxgCIAEoBRIRCgltYXhfc3BlZWQYAyABKAUSFQoNY2hhbmNlX29mX2hpdBgEIAEoARIcChRtaW5fZGFtYWdlX3Blcl9mbGVldBgFIAEoBRIZChFkYW1hZ2VfcGVyX2VuZ2luZRgGIAEoBRIUCgxzd2VlcF9mYWN0b3IYByABKAESEQoJbWluX2RlY2F5GAggASgFEhQKDGNhbl9kZXRvbmF0ZRgJIAEoCCJ9Cg9NaW5lZmllbGREYW1hZ2USDgoGZGFtYWdlGAEgASgFEhcKD3NoaXBzX2Rlc3Ryb3llZBgCIAEoBRIXCg9mbGVldF9kZXN0cm95ZWQYAyABKAgSKAoIcG9zaXRpb24YBCABKAsyFi5jcmFpZ19zdGFycy52MS5WZWN0b3IqhQEKDU1pbmVmaWVsZFR5cGUSHgoaTUlORUZJRUxEX1RZUEVfVU5TUEVDSUZJRUQQABIbChdNSU5FRklFTERfVFlQRV9TVEFOREFSRBABEhgKFE1JTkVGSUVMRF9UWVBFX0hFQVZZEAISHQoZTUlORUZJRUxEX1RZUEVfU1BFRURfQlVNUBADYgZwcm90bzM", [file_craig_stars_v1_common]);
+  fileDesc("Ch5jcmFpZ19zdGFycy92MS9taW5lZmllbGQucHJvdG8SDmNyYWlnX3N0YXJzLnYxIvUBCglNaW5lZmllbGQSNAoOZ2FtZV9kYl9vYmplY3QYASABKAsyHC5jcmFpZ19zdGFycy52MS5HYW1lREJPYmplY3QSLQoKbWFwX29iamVjdBgCIAEoCzIZLmNyYWlnX3N0YXJzLnYxLk1hcE9iamVjdBI5ChBtaW5lZmllbGRfb3JkZXJzGAMgASgLMh8uY3JhaWdfc3RhcnMudjEuTWluZWZpZWxkT3JkZXJzEjUKDm1pbmVmaWVsZF90eXBlGAQgASgOMh0uY3JhaWdfc3RhcnMudjEuTWluZWZpZWxkVHlwZRIRCgludW1fbWluZXMYBSABKAUiIwoPTWluZWZpZWxkT3JkZXJzEhAKCGRldG9uYXRlGAEgASgIIkkKDU1pbmVmaWVsZFNwZWMSDgoGcmFkaXVzGAEgASgBEhIKCmRlY2F5X3JhdGUYAiABKAUSFAoMY2FuX2RldG9uYXRlGAMgASgIIvEBCg5NaW5lZmllbGRTdGF0cxIfChdtaW5fZGFtYWdlX3Blcl9mbGVldF9ycxgBIAEoBRIcChRkYW1hZ2VfcGVyX2VuZ2luZV9ycxgCIAEoBRIRCgltYXhfc3BlZWQYAyABKAUSFQoNY2hhbmNlX29mX2hpdBgEIAEoARIcChRtaW5fZGFtYWdlX3Blcl9mbGVldBgFIAEoBRIZChFkYW1hZ2VfcGVyX2VuZ2luZRgGIAEoBRIUCgxzd2VlcF9mYWN0b3IYByABKAESEQoJbWluX2RlY2F5GAggASgFEhQKDGNhbl9kZXRvbmF0ZRgJIAEoCCKSAQoPTWluZWZpZWxkRGFtYWdlEg4KBmRhbWFnZRgBIAEoBRIXCg9zaGlwc19kZXN0cm95ZWQYAiABKAUSFwoPZmxlZXRfZGVzdHJveWVkGAMgASgIEigKCHBvc2l0aW9uGAQgASgLMhYuY3JhaWdfc3RhcnMudjEuVmVjdG9yEhMKC3NhbHZhZ2VfbnVtGAUgASgFKoUBCg1NaW5lZmllbGRUeXBlEh4KGk1JTkVGSUVMRF9UWVBFX1VOU1BFQ0lGSUVEEAASGwoXTUlORUZJRUxEX1RZUEVfU1RBTkRBUkQQARIYChRNSU5FRklFTERfVFlQRV9IRUFWWRACEh0KGU1JTkVGSUVMRF9UWVBFX1NQRUVEX0JVTVAQA2IGcHJvdG8z", [file_craig_stars_v1_common]);
 
 /**
  * @generated from message craig_stars.v1.Minefield
@@ -287,6 +287,13 @@ export type MinefieldDamage = Message<"craig_stars.v1.MinefieldDamage"> & {
    * @generated from field: craig_stars.v1.Vector position = 4;
    */
   position?: Vector | undefined;
+
+  /**
+   * the salvage left by a destroyed fleet, if any
+   *
+   * @generated from field: int32 salvage_num = 5;
+   */
+  salvageNum: number;
 };
 
 /**
@@ -314,6 +321,13 @@ export type MinefieldDamageJson = {
    * @generated from field: craig_stars.v1.Vector position = 4;
    */
   position?: VectorJson;
+
+  /**
+   * the salvage left by a destroyed fleet, if any
+   *
+   * @generated from field: int32 salvage_num = 5;
+   */
+  salvageNum?: number;
 };
 
 /**

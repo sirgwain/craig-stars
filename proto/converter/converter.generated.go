@@ -3555,6 +3555,7 @@ func (c *ProtoConverter) pCraig_starsv1MinefieldDamageToPCsMinefieldDamage(sourc
 		csMinefieldDamage.ShipsDestroyed = Int32ToInt((*source).ShipsDestroyed)
 		csMinefieldDamage.FleetDestroyed = (*source).FleetDestroyed
 		csMinefieldDamage.Position = c.ConvertVector((*source).Position)
+		csMinefieldDamage.SalvageNum = Int32ToInt((*source).SalvageNum)
 		pCsMinefieldDamage = &csMinefieldDamage
 	}
 	return pCsMinefieldDamage
@@ -4292,6 +4293,7 @@ func (c *ProtoConverter) pCsMinefieldDamageToPCraig_starsv1MinefieldDamage(sourc
 		craig_starsv1MinefieldDamage.ShipsDestroyed = IntToInt32((*source).ShipsDestroyed)
 		craig_starsv1MinefieldDamage.FleetDestroyed = (*source).FleetDestroyed
 		craig_starsv1MinefieldDamage.Position = CSVectorToVector((*source).Position)
+		craig_starsv1MinefieldDamage.SalvageNum = IntToInt32((*source).SalvageNum)
 		pCraig_starsv1MinefieldDamage = &craig_starsv1MinefieldDamage
 	}
 	return pCraig_starsv1MinefieldDamage

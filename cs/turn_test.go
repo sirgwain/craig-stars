@@ -533,10 +533,46 @@ func Test_turn_fleetMove(t *testing.T) {
 		assert.Equal(t, Vector{10, 0}, game.Salvages[0].Position)
 		assert.Equal(t, Cargo{Ironium: 100, Boranium: 50}, game.Salvages[0].Cargo)
 
-		// the hit message says where, so the player can go to the salvage
+		// the hit message says where, and points to the salvage, so the player can go to it
 		messages := u.Messages(1, PlayerMessageFleetMinefieldHit)
 		assert.Len(t, messages, 1)
 		assert.Equal(t, Vector{10, 0}, messages[0].Spec.MinefieldDamage.Position)
+		assert.Equal(t, game.Salvages[0].Num, messages[0].Spec.MinefieldDamage.SalvageNum)
+	})
+
+	t.Run("Ships without minerals destroyed by mines leave a little salvage", func(t *testing.T) {
+		s := SingleUnitScenario()
+		s.Players[0].Player = NewPlayer(1, NewRace()).WithTechLevels(TechLevel{26, 26, 26, 26, 26, 26})
+		s.Players[0].Fleets[0].Waypoints = []ScenarioWaypoint{{To: "Planet 1"}, {Position: Vector{36, 0}, Warp: 6}}
+		s.Players = append(s.Players, ScenarioPlayer{
+			Minefields: []Minefield{{MapObject: MapObject{Position: Vector{20, 0}}, MinefieldType: MinefieldTypeStandard, NumMines: 100}},
+		})
+		u := newTestUniverse(t, s)
+		game, fleet := u.Game, u.Fleet("Long Range Scout #1")
+		stats := game.Rules.MinefieldStatsByType[MinefieldTypeStandard]
+		stats.MaxSpeed, stats.ChanceOfHit = 5, 1
+		game.Rules.MinefieldStatsByType[MinefieldTypeStandard] = stats
+
+		u.Run((*turnGenerator).fleetMove)
+
+		// like Stars!, an empty fleet leaves 0-9kT of each mineral
+		assert.True(t, fleet.Delete)
+		require.Len(t, game.Salvages, 1)
+		salvage := game.Salvages[0]
+		assert.Equal(t, Vector{10, 0}, salvage.Position)
+		assert.Greater(t, salvage.Cargo.Total(), 0)
+		assert.Less(t, salvage.Cargo.Ironium, 10)
+		assert.Less(t, salvage.Cargo.Boranium, 10)
+		assert.Less(t, salvage.Cargo.Germanium, 10)
+		assert.Zero(t, salvage.Cargo.Colonists)
+
+		// both the fleet owner and the minefield owner are pointed to the salvage
+		for _, playerNum := range []int{1, 2} {
+			messages := u.Messages(playerNum, PlayerMessageFleetMinefieldHit)
+			require.Len(t, messages, 1)
+			assert.True(t, messages[0].Spec.MinefieldDamage.FleetDestroyed)
+			assert.Equal(t, salvage.Num, messages[0].Spec.MinefieldDamage.SalvageNum)
+		}
 	})
 
 	t.Run("Destroyed by minefield", func(t *testing.T) {
@@ -3302,4 +3338,36 @@ func Test_cleanProductionQueueNotes(t *testing.T) {
 	assert.NoError(t, cleanProductionQueueNotes(queue))
 	queue[0].Note += "!"
 	assert.Error(t, cleanProductionQueueNotes(queue))
+}
+
+func Test_turn_dropSalvage(t *testing.T) {
+	u := newTestUniverse(t, SingleUnitScenario())
+	planet := u.Planet("Planet 1")
+	u.Game.buildMaps(u.Game.Players)
+
+	// salvage isn't left over a planet, even for ships without minerals
+	assert.Nil(t, u.turn.dropSalvage(planet.Position, 1, Cargo{}))
+	assert.Nil(t, u.turn.dropSalvage(planet.Position, 1, Cargo{Ironium: 10}))
+	assert.Empty(t, u.Game.Salvages)
+
+	// colonists don't count, so ships with only colonists still leave a little salvage
+	salvage := u.turn.dropSalvage(Vector{10, 0}, 1, Cargo{Colonists: 10})
+	require.NotNil(t, salvage)
+	assert.Greater(t, salvage.Cargo.Total(), 0)
+	assert.Zero(t, salvage.Cargo.Colonists)
+}
+
+func Test_turn_addFleet(t *testing.T) {
+	u := newTestUniverse(t, SingleUnitScenario())
+	player, scout := u.Player(1), u.Fleet("Long Range Scout #1")
+	u.Game.buildMaps(u.Game.Players)
+	require.Equal(t, 1, scout.Num)
+
+	// a fleet destroyed earlier in the turn still has messages pointing to it by number,
+	// so a fleet built this turn shouldn't take its number
+	u.Game.deleteFleet(scout)
+	token := ShipToken{DesignNum: scout.Tokens[0].DesignNum, Quantity: 1, design: scout.Tokens[0].design}
+	fleet, err := u.turn.addFleet(player, scout.Position, token, nil)
+	require.NoError(t, err)
+	assert.Equal(t, 2, fleet.Num)
 }
